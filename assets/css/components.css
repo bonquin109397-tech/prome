@@ -1,0 +1,8 @@
+.page-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px }
+.template-card,.practice-card { padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--surface);transition:.18s }
+.template-card:hover,.practice-card:hover { transform:translateY(-3px);box-shadow:0 14px 28px rgba(73,22,25,.08);border-color:rgba(220,38,38,.28) }
+.template-card h3,.practice-card h3 { font-size:16px;margin:10px 0 }.template-card p,.practice-card p{color:var(--muted);font-size:13px}
+.badge-soft { display:inline-block;border-radius:999px;padding:5px 9px;background:rgba(127,29,29,.08);color:var(--primary);font-size:11px;font-weight:800 }
+.toolbar { display:flex;gap:10px;margin-bottom:16px }.toolbar .form-control,.toolbar .form-select{max-width:260px}
+.data-table { width:100%;border-collapse:collapse }.data-table th,.data-table td{padding:13px;border-bottom:1px solid var(--border);text-align:left}.data-table th{color:var(--muted);font-size:12px;text-transform:uppercase}
+.generator-layout { display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px }.generator-form,.generated-output{padding:22px}.generated-output textarea{min-height:280px;text-transform:uppercase}.field-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}

@@ -1,0 +1,93 @@
+{
+  "name": "smart-notes-desktop",
+  "version": "1.0.0",
+  "description": "Floating productivity assistant for SMART RA & PR workflows",
+  "main": "main.js",
+  "author": "SMART Notes",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron .",
+    "lint": "node --check main.js && node --check preload.js && node --check electron/store.js && node --check electron/window-manager.js && node --check electron/tray-manager.js && node --check electron/server-manager.js && node --check electron/startup-manager.js && node --check electron/pin-manager.js && node --check electron/auto-updater.js",
+    "dist": "electron-builder --win",
+    "dist:portable": "electron-builder --win portable",
+    "dist:installer": "electron-builder --win nsis",
+    "pack": "electron-builder --dir"
+  },
+  "dependencies": {
+    "electron-store": "^10.1.0",
+    "electron-updater": "^6.6.2"
+  },
+  "devDependencies": {
+    "electron": "^38.2.2",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.smartnotes.desktop",
+    "productName": "Smart Notes",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!dist{,/**}",
+      "!storage/private/**",
+      "!storage/versions/**",
+      "!logs/**"
+    ],
+    "extraResources": [
+      {
+        "from": ".",
+        "to": "app",
+        "filter": [
+          "api/**",
+          "assets/**",
+          "config/**",
+          "includes/**",
+          "pages/**",
+          "services/**",
+          "database.sql",
+          "index.php",
+          "login.php",
+          "logout.php",
+          "setup.php",
+          ".env.example",
+          ".htaccess"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/app-icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Smart Notes",
+      "artifactName": "SmartNotesSetup.exe"
+    },
+    "portable": {
+      "artifactName": "SmartNotesPortable.exe"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "CHANGE_ME",
+        "repo": "CHANGE_ME"
+      }
+    ]
+  }
+}
