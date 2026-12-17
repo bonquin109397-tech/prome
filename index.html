@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#7f1d1d">
+  <meta name="description" content="SMART RA & PR notes generator - static browser edition">
+  <title>SMART Notes | Browser Edition</title>
+  <link rel="stylesheet" href="assets/css/static-app.css">
+  <script defer src="assets/js/static-app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#dashboard"><span class="brand-mark">S</span><span>SMART NOTES<small>BROWSER EDITION</small></span></a>
+      <nav aria-label="Main navigation">
+        <button class="nav-link active" data-page="dashboard"><span>▦</span>Dashboard</button>
+        <button class="nav-link" data-page="quick-notes"><span>▤</span>Quick Notes</button>
+        <button class="nav-link" data-page="ra-generator"><span>✓</span>RA Generator</button>
+        <button class="nav-link" data-page="pr-generator"><span>◷</span>PR Generator</button>
+        <button class="nav-link" data-page="practices"><span>▣</span>Client Practices</button>
+        <button class="nav-link" data-page="rules"><span>◇</span>Rule Review</button>
+        <button class="nav-link" data-page="history"><span>◴</span>Notes History</button>
+        <button class="nav-link" data-page="settings"><span>⚙</span>Settings</button>
+      </nav>
+      <div class="sidebar-foot">Saved in this browser only</div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn mobile-menu" id="menuToggle" aria-label="Open menu">☰</button>
+        <div><p class="eyebrow">SMART NOTES / WORKSPACE</p><h1 id="pageTitle">Dashboard</h1></div>
+        <div class="top-actions">
+          <span class="local-badge"><i></i> LOCAL MODE</span>
+          <button class="icon-btn" id="themeToggle" aria-label="Toggle theme">☾</button>
+        </div>
+      </header>
+
+      <div class="notice">
+        <strong>Static browser edition:</strong> no PHP/MySQL backend or user accounts. Notes and practices stay in this browser and are not shared across devices.
+      </div>
+
+      <section class="page active" id="page-dashboard">
+        <div class="stats">
+          <article class="card stat"><span>Practices</span><strong id="statPractices">0</strong><small>Saved in this browser</small></article>
+          <article class="card stat"><span>Exams</span><strong id="statExams">0</strong><small>From saved practices</small></article>
+          <article class="card stat"><span>RA Notes</span><strong id="statRa">0</strong><small>Generated locally</small></article>
+          <article class="card stat"><span>PR Notes</span><strong id="statPr">0</strong><small>Generated locally</small></article>
+        </div>
+        <div class="dashboard-grid">
+          <article class="card panel"><div class="panel-head"><h2>Quick actions</h2></div><div class="action-grid">
+            <button class="action" data-go="ra-generator"><b>✓</b><span>Generate RA Notes</span></button>
+            <button class="action" data-go="pr-generator"><b>◷</b><span>Generate PR Notes</span></button>
+            <button class="action" data-go="quick-notes"><b>▤</b><span>Open Quick Notes</span></button>
+            <button class="action" data-go="history"><b>◴</b><span>View Notes History</span></button>
+          </div></article>
+          <article class="card panel"><div class="panel-head"><h2>Recent notes</h2><button class="text-btn" data-go="history">View all</button></div><div id="recentNotes" class="empty">No notes yet. Generate a note to see it here.</div></article>
+        </div>
+      </section>
+
+      <section class="page" id="page-quick-notes">
+        <div class="toolbar"><input id="templateSearch" type="search" placeholder="Search templates"><select id="templateCategory"><option value="">All categories</option></select></div>
+        <div class="template-grid" id="templateGrid"></div>
+      </section>
+
+      <section class="page" id="page-ra-generator">
+        <div class="generator-grid">
+          <form class="card form-card" id="raForm">
+            <div class="panel-head"><div><h2>Readiness Agent Notes</h2><p>Complete the check fields before generating.</p></div></div>
+            <label>Exam name<input name="exam" list="examOptions" required></label>
+            <datalist id="examOptions"></datalist>
+            <div class="two-col">
+              <label>ID type<input name="idType" required></label>
+              <label>Expiration date<input name="expiration" type="date" required></label>
+            </div>
+            <label>Phone location<select name="phone" required><option value="">Select location</option><option>INSIDE - BEDROOM</option><option>INSIDE - SHELF</option><option>INSIDE - OTHER TABLE</option><option>INSIDE - FLOOR</option><option>OUTSIDE - BEDROOM</option><option>OUTSIDE - HALLWAY</option><option>OUTSIDE - KITCHEN</option><option>OUTSIDE - BATHROOM</option><option>OUTSIDE - OTHER ROOM</option><option>OUTSIDE - OTHER OFFICE</option></select></label>
+            <div class="two-col">
+              <label>Environment check<select name="environment" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option><option>N/A</option></select></label>
+              <label>Security check<select name="security" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option><option>N/A</option></select></label>
+            </div>
+            <div class="two-col">
+              <label>Accommodation<select name="accommodationStatus"><option>NO</option><option>YES</option></select></label>
+              <label>Chat responsive<select name="chat" required><option value="">Select status</option><option>YES</option><option>NO</option></select></label>
+            </div>
+            <label>Accommodation details<textarea name="accommodation" rows="2" placeholder="Paste accommodation details when applicable"></textarea></label>
+            <label>Testing materials<input name="materials" placeholder="Enter materials manually; no rules are loaded in static mode"></label>
+            <label>Other notes<textarea name="other" rows="2"></textarea></label>
+            <button class="primary" type="submit">Generate RA Notes</button>
+          </form>
+          <article class="card output-card"><div class="panel-head"><div><h2>Generated output</h2><p>Uppercase text, ready to copy.</p></div></div><textarea id="raOutput" class="output" readonly placeholder="Your generated note will appear here."></textarea><div class="button-row"><button class="primary" id="copyRa" type="button">Copy Notes</button><button class="secondary" id="clearRa" type="button">Clear</button></div></article>
+        </div>
+      </section>
+
+      <section class="page" id="page-pr-generator">
+        <div class="generator-grid">
+          <form class="card form-card" id="prForm">
+            <div class="panel-head"><div><h2>Proctor Notes</h2><p>Keep unconfirmed or negative statuses accurate.</p></div></div>
+            <label>Exam name<input name="exam" list="examOptions" required></label>
+            <label>ID confirmation<select name="id" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option></select></label>
+            <label>Cell phone location<select name="phone" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option><option>NOT APPLICABLE</option></select></label>
+            <div class="two-col">
+              <label>Security scan<select name="security" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option></select></label>
+              <label>Camera view<select name="camera" required><option value="">Select status</option><option>CONFIRMED</option><option>NOT CONFIRMED</option></select></label>
+            </div>
+            <label>Third party, pets or children<select name="thirdParty" required><option value="">Select status</option><option>NONE VISIBLE</option><option>VISIBLE</option><option>NOT CONFIRMED</option></select></label>
+            <label>Exam launch time<input name="launch" type="datetime-local"></label>
+            <button class="primary" type="submit">Generate PR Notes</button>
+          </form>
+          <article class="card output-card"><div class="panel-head"><div><h2>Generated output</h2><p>Launch time is displayed in Asia/Manila.</p></div></div><textarea id="prOutput" class="output" readonly placeholder="Your generated note will appear here."></textarea><div class="button-row"><button class="primary" id="copyPr" type="button">Copy Notes</button><button class="secondary" id="clearPr" type="button">Clear</button></div></article>
+        </div>
+      </section>
+
+      <section class="page" id="page-practices">
+        <article class="card form-card"><div class="panel-head"><div><h2>Client Practice Library</h2><p>Static mode saves practice details in this browser only.</p></div></div>
+          <form id="practiceForm"><div class="two-col"><label>Practice name<input name="practice" required></label><label>Exam name<input name="exam" required></label></div><label>Guideline document<textarea name="guidelines" rows="5" placeholder="Optional source text. Static mode does not analyze it automatically."></textarea></label><button class="primary" type="submit">Save Practice</button></form>
+        </article>
+        <div class="card list-card"><div class="panel-head"><h2>Saved practices</h2></div><div id="practiceList" class="empty">No practices saved.</div></div>
+      </section>
+
+      <section class="page" id="page-rules">
+        <article class="card form-card"><div class="panel-head"><div><h2>Manual Rule Review</h2><p>No automatic extraction or verification is performed by this static site.</p></div></div>
+          <form id="ruleForm"><div class="two-col"><label>Exam name<input name="exam" required></label><label>Category<input name="category" placeholder="e.g. PHONE RULE" required></label></div><label>Rule description<textarea name="description" required></textarea></label><label>Source evidence<textarea name="source" required></textarea></label><button class="primary" type="submit">Add for Review</button></form>
+        </article>
+        <div class="card list-card"><div class="panel-head"><h2>Rules</h2></div><div id="ruleList" class="empty">No rules recorded.</div></div>
+      </section>
+
+      <section class="page" id="page-history">
+        <div class="toolbar"><select id="historyType"><option value="">All note types</option><option>RA</option><option>PR</option><option>QUICK</option></select><button class="secondary" id="exportData">Export browser data</button><button class="secondary danger" id="clearHistory">Clear all notes</button></div>
+        <div class="card list-card"><div class="panel-head"><h2>Notes history</h2><span class="muted" id="historyCount"></span></div><div id="historyList" class="empty">No saved notes.</div></div>
+      </section>
+
+      <section class="page" id="page-settings">
+        <article class="card form-card"><div class="panel-head"><div><h2>Browser settings</h2><p>Preferences and data are stored locally in this browser.</p></div></div>
+          <label>Theme<select id="themeSelect"><option value="light">Light</option><option value="dark">Dark</option></select></label>
+          <div class="warning-box"><strong>Not available in static hosting</strong><p>PHP authentication, MySQL synchronization, administrator controls, and server-side audit logs require a PHP/MySQL backend. GitHub Pages cannot run those services.</p></div>
+          <button class="secondary danger" id="resetData">Reset all local data</button>
+        </article>
+      </section>
+      <footer>SMART NOTES · STATIC BROWSER EDITION · <span id="year"></span></footer>
+    </main>
+    <div class="toast-region" id="toastRegion" aria-live="polite"></div>
+  </div>
+</body>
+</html>

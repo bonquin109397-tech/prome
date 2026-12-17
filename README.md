@@ -1,5 +1,15 @@
 # SMART RA & PR NOTES GENERATOR PRO
 
+## GitHub Pages Static Browser Edition
+The root `index.html` is a static-only edition for GitHub Pages. It uses browser `localStorage`; data is limited to the current browser profile and is not synchronized. It does not provide PHP sessions, real authentication, MySQL, cross-user sharing, or server APIs. Keep using the PHP app on a PHP/MySQL host if those capabilities are required.
+
+To publish the static edition:
+1. Push `index.html` and the referenced `assets/css/static-app.css` and `assets/js/static-app.js` to the repository's `main` branch.
+2. In GitHub, open **Settings → Pages** and choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
+3. Wait for the Pages deployment, then open the Pages URL shown in the repository settings.
+
+GitHub Pages is static hosting; it does not run this project's PHP or MySQL. GitHub Pages on a free plan generally requires a public repository. Do not make a private repository public without first reviewing all current and historical content for secrets and deciding that the source may be public.
+
 ## Electron Desktop Application
 Run in development mode:
 
@@ -86,6 +96,8 @@ Key directories include `config`, `includes`, `pages`, `api`, `services`, `asset
    - `DB_USER`
    - `DB_PASS`
    - `APP_BASE_URL` optional application subdirectory
+
+For InfinityFree, `config/database.php` uses the account's MySQL host, database name, and username. Copy `config/database.local.example.php` to `config/database.local.php`, set its `password` value to the database password from the hosting control panel, and upload that local file separately. It is intentionally excluded from Git and desktop builds. The `config/.htaccess` file blocks direct web access to the config directory.
 
 Example:
 ```text
