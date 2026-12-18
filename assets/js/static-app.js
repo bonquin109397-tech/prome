@@ -100,6 +100,55 @@
     };
   }
 
+  function parseExpirationDate(input) {
+    const text = String(input || '').trim();
+    let year;
+    let month;
+    let day;
+    let match;
+
+    if ((match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) {
+      year = Number(match[1]);
+      month = Number(match[2]) - 1;
+      day = Number(match[3]);
+    } else if ((match = text.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/))) {
+      month = Number(match[1]) - 1;
+      day = Number(match[2]);
+      year = Number(match[3]);
+    } else {
+      const monthNames = {
+        jan: 0, january: 0, feb: 1, february: 1, mar: 2, march: 2,
+        apr: 3, april: 3, may: 4, jun: 5, june: 5, jul: 6, july: 6,
+        aug: 7, august: 7, sep: 8, sept: 8, september: 8, oct: 9,
+        october: 9, nov: 10, november: 10, dec: 11, december: 11
+      };
+      if ((match = text.match(/^([a-z]+)\s+(\d{1,2}),?\s+(\d{4})$/i))) {
+        month = monthNames[match[1].toLowerCase()];
+        day = Number(match[2]);
+        year = Number(match[3]);
+      } else if ((match = text.match(/^(\d{1,2})\s+([a-z]+),?\s+(\d{4})$/i))) {
+        day = Number(match[1]);
+        month = monthNames[match[2].toLowerCase()];
+        year = Number(match[3]);
+      } else {
+        return null;
+      }
+    }
+
+    if (!Number.isInteger(month) || month < 0 || month > 11 || day < 1 || day > 31 || year < 1) return null;
+    const date = new Date(0);
+    date.setUTCHours(0, 0, 0, 0);
+    date.setUTCFullYear(year, month, day);
+    if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day) return null;
+
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+      timeZone: 'UTC'
+    }).format(date).toUpperCase();
+  }
+
   function save() {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -348,12 +397,23 @@
       if (!event.currentTarget.reportValidity()) return;
       const form = new FormData(event.currentTarget);
       const value = key => String(form.get(key) || '').trim().toUpperCase();
+      const expirationInput = event.currentTarget.elements.namedItem('expiration');
+      const expiration = parseExpirationDate(expirationInput.value);
+      if (!expiration) {
+        expirationInput.setCustomValidity('Enter a valid date, such as 12/31/2027 or December 31, 2027.');
+        expirationInput.reportValidity();
+        return;
+      }
       const accommodation = value('accommodationStatus') === 'YES' ? (value('accommodation') || 'DETAILS NOT PROVIDED') : 'N/A';
       const selectedMaterials = $$('input[name="verifiedMaterial"]:checked').map(input => input.value.toUpperCase());
       const materials = selectedMaterials.length ? selectedMaterials.join('; ') : 'N/A';
-      const output = `EXAM NAME: ${value('exam')} // ID TYPE: ${value('idType')} // EXPIRATION: ${value('expiration')} // PHONE LOCATION: ${value('phone')} // ENVIRONMENT CHECK: ${value('environment')} // SECURITY CHECK: ${value('security')} // ACCOMMODATION: ${accommodation} // CHAT RESPONSIVE: ${value('chat')} // TESTING MATERIALS: ${materials} // OTHER NOTES: ${value('other') || 'N/A'} // CANDIDATE TRANSFERRED TO THE PROPER AT`;
+      const output = `EXAM NAME: ${value('exam')} // ID TYPE: ${value('idType')} // EXPIRATION: ${expiration} // PHONE LOCATION: ${value('phone')} // ENVIRONMENT CHECK: ${value('environment')} // SECURITY CHECK: ${value('security')} // ACCOMMODATION: ${accommodation} // CHAT RESPONSIVE: ${value('chat')} // TESTING MATERIALS: ${materials} // OTHER NOTES: ${value('other') || 'N/A'} // CANDIDATE TRANSFERRED TO THE PROPER AT`;
       $('#raOutput').value = output;
       addNote('RA', value('exam'), output);
+    });
+
+    $('#raForm [name="expiration"]').addEventListener('input', event => {
+      event.currentTarget.setCustomValidity('');
     });
 
     $('#prForm').addEventListener('submit', event => {
