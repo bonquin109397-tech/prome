@@ -45,6 +45,60 @@
   const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
+  const makeId = () => `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+
+  function analyzeGuidelines(documentText, exam, practiceId) {
+    const relevantPattern = /\b(calculator|white\s*board|scratch\s*paper|paper|pen|pencil|water|beverages?|drinks?|food|phone|mobile\s+device|headphones?|earbuds?|monitor|screen|desk|table|room|window|door|break|restroom|bathroom|identification|passport|accommodation|notes?|books?)\b/i;
+    const allowedPattern = /\b(allowed|permitted|may\s+use|can\s+use|acceptable|authorized)\b/i;
+    const prohibitedPattern = /\b(prohibited|forbidden|not\s+allowed|not\s+permitted|may\s+not|must\s+not|do\s+not|cannot\s+use|not\s+authorized)\b/i;
+    const conditionalPattern = /\b(if|unless|provided\s+that|only\s+if|only\s+when|conditional(?:ly)?)\b/i;
+    const sentences = documentText
+      .split(/\r?\n/)
+      .flatMap(line => line.split(/(?<=[.!?])\s+(?=[A-Z0-9])/))
+      .map(sentence => sentence.trim())
+      .filter(Boolean);
+
+    const rules = [];
+    for (const sentence of sentences) {
+      if (!relevantPattern.test(sentence)) continue;
+
+      let ruleStatus = 'UNKNOWN';
+      if (conditionalPattern.test(sentence)) {
+        ruleStatus = 'CONDITIONAL';
+      } else if (prohibitedPattern.test(sentence)) {
+        ruleStatus = 'PROHIBITED';
+      } else if (allowedPattern.test(sentence)) {
+        ruleStatus = 'ALLOWED';
+      }
+
+      let category = 'SPECIAL_INSTRUCTION';
+      if (/\b(accommodation)\b/i.test(sentence)) category = 'ACCOMMODATION';
+      else if (/\b(phone|mobile\s+device)\b/i.test(sentence)) category = 'PHONE_RULE';
+      else if (/\b(room|window|door|desk|table|monitor|screen)\b/i.test(sentence)) category = 'ENVIRONMENT_RULE';
+      else if (/\b(identification|passport)\b/i.test(sentence)) category = 'ID_RULE';
+      else if (/\b(calculator|white\s*board|scratch\s*paper|paper|pen|pencil|water|beverages?|drinks?|food|headphones?|earbuds?|notes?|books?)\b/i.test(sentence)) category = 'TESTING_MATERIAL';
+
+      rules.push({
+        id: makeId(),
+        practiceId,
+        exam,
+        category,
+        description: sentence,
+        source: sentence,
+        ruleStatus,
+        status: 'NEEDS REVIEW',
+        origin: 'AUTO',
+        created: new Date().toISOString()
+      });
+    }
+
+    return {
+      rules,
+      analyzedAt: new Date().toISOString(),
+      status: 'NEEDS REVIEW',
+      provider: 'BROWSER_EXPLICIT_PATTERN_MATCHER'
+    };
+  }
 
   function save() {
     try {
@@ -149,9 +203,26 @@
     const exams = new Set();
     state.practices.forEach(item => { if (item.exam) exams.add(item.exam); });
     $('#examOptions').innerHTML = [...exams].map(exam => `<option value="${escapeHtml(exam)}"></option>`).join('');
-    list.innerHTML = state.practices.length ? state.practices.map(item => `
-      <div class="list-row"><div><b>${escapeHtml(item.practice)} · ${escapeHtml(item.exam)}</b><p>${escapeHtml(item.guidelines || 'No guideline text saved.')}</p><span class="tag">NOT ANALYZED</span></div><button class="small-btn danger delete-practice" data-id="${escapeHtml(item.id)}">Delete</button></div>
-    `).join('') : '<div class="empty">No practices saved.</div>';
+    list.innerHTML = state.practices.length ? state.practices.map(item => {
+      const findings = state.rules.filter(rule => rule.practiceId === item.id);
+      const analysis = item.analysis;
+      const status = analysis?.status || 'NOT ANALYZED';
+      const statusClass = status === 'ANALYSIS FAILED' ? 'failed' : status === 'VERIFIED' ? 'verified' : '';
+      return `
+        <div class="list-row"><div>
+          <b>${escapeHtml(item.practice)} · ${escapeHtml(item.exam)}</b>
+          <p>${escapeHtml(item.guidelines || 'No guideline text saved.')}</p>
+          <span class="status-tag ${statusClass}">${escapeHtml(status)}</span>
+          ${analysis ? `<span class="status-tag">${findings.length} candidate rule(s)</span><span class="status-tag">${Number(analysis.unknownCount || 0)} UNKNOWN</span><div class="analysis-message">Conservative local pattern matching · ${escapeHtml(analysis.analyzedAt ? new Date(analysis.analyzedAt).toLocaleString() : '')}</div>` : ''}
+          ${analysis?.error ? `<div class="analysis-message">${escapeHtml(analysis.error)}</div>` : ''}
+          ${findings.length ? `<details class="practice-findings"><summary>View source evidence (${findings.length})</summary>${findings.map(rule => `<div class="finding-row"><b>${escapeHtml(rule.category)} · ${escapeHtml(rule.ruleStatus)}</b><p>${escapeHtml(rule.source)}</p><span class="status-tag ${rule.status === 'VERIFIED' ? 'verified' : ''}">${escapeHtml(rule.status)}</span></div>`).join('')}</details>` : ''}
+        </div><div class="row-actions"><button class="small-btn analyze-practice" data-id="${escapeHtml(item.id)}">${analysis ? 'Analyze again' : 'Analyze'}</button><button class="small-btn danger delete-practice" data-id="${escapeHtml(item.id)}">Delete</button></div></div>
+      `;
+    }).join('') : '<div class="empty">No practices saved.</div>';
+    $$('.analyze-practice').forEach(button => button.addEventListener('click', () => {
+      const practice = state.practices.find(item => item.id === button.dataset.id);
+      if (practice) runAnalysis(practice);
+    }));
     $$('.delete-practice').forEach(button => button.addEventListener('click', () => {
       if (confirm('Delete this browser-local practice?')) {
         state.practices = state.practices.filter(item => item.id !== button.dataset.id);
@@ -162,13 +233,14 @@
 
   function renderRules() {
     $('#ruleList').innerHTML = state.rules.length ? state.rules.map(rule => `
-      <div class="list-row"><div><b>${escapeHtml(rule.exam)} · ${escapeHtml(rule.category)}</b><p>${escapeHtml(rule.description)}<br><strong>Evidence:</strong> ${escapeHtml(rule.source)}</p><span class="tag">${escapeHtml(rule.status)}</span></div>
-      <div class="row-actions">${rule.status !== 'VERIFIED' ? `<button class="small-btn verify-rule" data-id="${escapeHtml(rule.id)}">Verify</button>` : ''}<button class="small-btn danger delete-rule" data-id="${escapeHtml(rule.id)}">Delete</button></div></div>
+      <div class="list-row"><div><b>${escapeHtml(rule.exam)} · ${escapeHtml(rule.category)}</b><p>${escapeHtml(rule.description)}<br><strong>Source evidence:</strong> ${escapeHtml(rule.source)}</p><span class="status-tag">${escapeHtml(rule.ruleStatus || 'UNKNOWN')}</span><span class="status-tag ${rule.status === 'VERIFIED' ? 'verified' : ''}">${escapeHtml(rule.status)}</span>${rule.origin === 'AUTO' ? '<span class="status-tag">AUTO-EXTRACTED</span>' : ''}</div>
+      <div class="row-actions">${rule.status !== 'VERIFIED' && rule.ruleStatus !== 'UNKNOWN' ? `<button class="small-btn verify-rule" data-id="${escapeHtml(rule.id)}">Verify</button>` : ''}<button class="small-btn danger delete-rule" data-id="${escapeHtml(rule.id)}">Reject</button></div></div>
     `).join('') : '<div class="empty">No rules recorded.</div>';
     $$('.verify-rule').forEach(button => button.addEventListener('click', () => {
       const rule = state.rules.find(item => item.id === button.dataset.id);
-      if (rule && confirm('Confirm that you checked the source evidence and want to mark this rule verified?')) {
+      if (rule && rule.ruleStatus !== 'UNKNOWN' && confirm('Confirm that the source evidence supports this classification and verify this rule?')) {
         rule.status = 'VERIFIED';
+        rule.verifiedAt = new Date().toISOString();
         save();
       }
     }));
@@ -201,6 +273,73 @@
     renderPractices();
     renderRules();
     renderHistory();
+    renderVerifiedMaterials();
+  }
+
+  function renderVerifiedMaterials() {
+    const container = $('#verifiedMaterials');
+    if (!container) return;
+    const exam = ($('#raForm [name="exam"]').value || '').trim().toLowerCase();
+    if (!exam) {
+      container.innerHTML = '<span class="muted">Enter an exam name to check for verified allowed materials.</span>';
+      return;
+    }
+    const allowed = state.rules.filter(rule =>
+      String(rule.exam || '').trim().toLowerCase() === exam &&
+      rule.ruleStatus === 'ALLOWED' &&
+      rule.status === 'VERIFIED' &&
+      rule.category === 'TESTING_MATERIAL'
+    );
+    if (!allowed.length) {
+      container.innerHTML = '<span class="muted">No verified allowed materials found for this exam. Unverified, conditional, prohibited, and unknown rules are not selectable.</span>';
+      return;
+    }
+    container.innerHTML = allowed.map(rule => `
+      <label class="material-option"><input type="checkbox" name="verifiedMaterial" value="${escapeHtml(rule.description)}"><span><b>${escapeHtml(rule.description)}</b><small>Verified source: ${escapeHtml(rule.source)}</small></span></label>
+    `).join('');
+  }
+
+  function runAnalysis(practice, silent = false) {
+    const guidelines = typeof practice.guidelines === 'string' ? practice.guidelines.trim() : '';
+    if (!guidelines) {
+      practice.analysis = {
+        status: 'ANALYSIS FAILED',
+        analyzedAt: new Date().toISOString(),
+        provider: 'BROWSER_EXPLICIT_PATTERN_MATCHER',
+        error: 'Guideline document is empty.'
+      };
+      save();
+      if (!silent) toast('Cannot analyze an empty guideline document.');
+      return;
+    }
+
+    try {
+      const result = analyzeGuidelines(guidelines, practice.exam, practice.id);
+      state.rules = state.rules.filter(rule => !(rule.practiceId === practice.id && rule.origin === 'AUTO'));
+      state.rules.unshift(...result.rules);
+      practice.analysis = {
+        status: 'NEEDS REVIEW',
+        analyzedAt: result.analyzedAt,
+        provider: result.provider,
+        candidateCount: result.rules.length,
+        unknownCount: result.rules.filter(rule => rule.ruleStatus === 'UNKNOWN').length
+      };
+      save();
+      if (!silent) {
+        toast(result.rules.length
+          ? `Analysis complete: ${result.rules.length} candidate rule(s) need review.`
+          : 'Analysis complete: no explicit rule patterns found; manual review is still needed.');
+      }
+    } catch (error) {
+      practice.analysis = {
+        status: 'ANALYSIS FAILED',
+        analyzedAt: new Date().toISOString(),
+        provider: 'BROWSER_EXPLICIT_PATTERN_MATCHER',
+        error: 'Analysis could not complete. Check the guideline text and retry.'
+      };
+      save();
+      if (!silent) toast('Analysis failed. The saved source document was preserved.');
+    }
   }
 
   function bindForms() {
@@ -210,7 +349,9 @@
       const form = new FormData(event.currentTarget);
       const value = key => String(form.get(key) || '').trim().toUpperCase();
       const accommodation = value('accommodationStatus') === 'YES' ? (value('accommodation') || 'DETAILS NOT PROVIDED') : 'N/A';
-      const output = `EXAM NAME: ${value('exam')} // ID TYPE: ${value('idType')} // EXPIRATION: ${value('expiration')} // PHONE LOCATION: ${value('phone')} // ENVIRONMENT CHECK: ${value('environment')} // SECURITY CHECK: ${value('security')} // ACCOMMODATION: ${accommodation} // CHAT RESPONSIVE: ${value('chat')} // TESTING MATERIALS: ${value('materials') || 'N/A'} // OTHER NOTES: ${value('other') || 'N/A'} // CANDIDATE TRANSFERRED TO THE PROPER AT`;
+      const selectedMaterials = $$('input[name="verifiedMaterial"]:checked').map(input => input.value.toUpperCase());
+      const materials = selectedMaterials.length ? selectedMaterials.join('; ') : 'N/A';
+      const output = `EXAM NAME: ${value('exam')} // ID TYPE: ${value('idType')} // EXPIRATION: ${value('expiration')} // PHONE LOCATION: ${value('phone')} // ENVIRONMENT CHECK: ${value('environment')} // SECURITY CHECK: ${value('security')} // ACCOMMODATION: ${accommodation} // CHAT RESPONSIVE: ${value('chat')} // TESTING MATERIALS: ${materials} // OTHER NOTES: ${value('other') || 'N/A'} // CANDIDATE TRANSFERRED TO THE PROPER AT`;
       $('#raOutput').value = output;
       addNote('RA', value('exam'), output);
     });
@@ -232,17 +373,18 @@
 
     $('#practiceForm').addEventListener('submit', event => {
       event.preventDefault();
+      if (!event.currentTarget.reportValidity()) return;
       const form = new FormData(event.currentTarget);
-      state.practices.unshift({
-        id: `${Date.now()}`,
+      const practice = {
+        id: makeId(),
         practice: String(form.get('practice')).trim(),
         exam: String(form.get('exam')).trim(),
         guidelines: String(form.get('guidelines')).trim(),
         created: new Date().toISOString()
-      });
+      };
+      state.practices.unshift(practice);
       event.currentTarget.reset();
-      save();
-      toast('Practice saved in this browser.');
+      runAnalysis(practice);
     });
 
     $('#ruleForm').addEventListener('submit', event => {
@@ -280,6 +422,7 @@
     });
     $('#templateSearch').addEventListener('input', renderTemplates);
     $('#templateCategory').addEventListener('change', renderTemplates);
+    $('#raForm [name="exam"]').addEventListener('input', renderVerifiedMaterials);
     $('#historyType').addEventListener('change', renderHistory);
     $('#copyRa').addEventListener('click', () => $('#raOutput').value && copyText($('#raOutput').value));
     $('#copyPr').addEventListener('click', () => $('#prOutput').value && copyText($('#prOutput').value));
@@ -315,6 +458,15 @@
   bindForms();
   bindEvents();
   renderAll();
+  const pendingAnalyses = state.practices.filter(practice =>
+    typeof practice.guidelines === 'string' &&
+    practice.guidelines.trim() !== '' &&
+    (!practice.analysis || practice.analysis.status === 'NOT ANALYZED')
+  );
+  pendingAnalyses.forEach(practice => runAnalysis(practice, true));
+  if (pendingAnalyses.length) {
+    toast(`Automatically analyzed ${pendingAnalyses.length} saved practice(s); review all extracted rules.`);
+  }
   const initialPage = location.hash.slice(1);
   if ($(`#page-${initialPage}`)) navigate(initialPage);
 })();

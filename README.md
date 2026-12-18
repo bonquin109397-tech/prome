@@ -1,7 +1,7 @@
 # SMART RA & PR NOTES GENERATOR PRO
 
 ## GitHub Pages Static Browser Edition
-The root `index.html` is a static-only edition for GitHub Pages. It uses browser `localStorage`; data is limited to the current browser profile and is not synchronized. It does not provide PHP sessions, real authentication, MySQL, cross-user sharing, or server APIs. Keep using the PHP app on a PHP/MySQL host if those capabilities are required.
+The root `index.html` is a static-only edition for GitHub Pages. It uses browser `localStorage`; data is limited to the current browser profile and is not synchronized. It does not provide PHP sessions, real authentication, MySQL, cross-user sharing, or server APIs. Its browser analyzer runs conservative explicit-pattern matching on guideline save, preserves matching source sentences, and marks findings `NEEDS REVIEW`; it is not AI and must not be treated as authoritative. Only manually verified, explicitly allowed materials can be selected in the RA generator. Keep using the PHP app on a PHP/MySQL host if shared data or server APIs are required.
 
 To publish the static edition:
 1. Push `index.html` and the referenced `assets/css/static-app.css` and `assets/js/static-app.js` to the repository's `main` branch.
@@ -145,8 +145,8 @@ The first account can only be created through `setup.php` when no users exist. A
 1. Create a client practice.
 2. Add exams.
 3. Paste the full guideline document.
-4. Run conservative document analysis.
-5. Review source evidence in Rule Review.
+4. Saving a guideline runs the conservative browser analyzer automatically; older practices have an **Analyze** button.
+5. Review the exact source evidence and rule classification in Rule Review.
 6. Verify or reject every rule.
 7. Only verified active rules should be used by generators.
 

@@ -83,7 +83,7 @@
               <label>Chat responsive<select name="chat" required><option value="">Select status</option><option>YES</option><option>NO</option></select></label>
             </div>
             <label>Accommodation details<textarea name="accommodation" rows="2" placeholder="Paste accommodation details when applicable"></textarea></label>
-            <label>Testing materials<input name="materials" placeholder="Enter materials manually; no rules are loaded in static mode"></label>
+            <label>Verified allowed testing materials<div id="verifiedMaterials" class="material-options"><span class="muted">Enter an exam name to check for verified allowed materials.</span></div></label>
             <label>Other notes<textarea name="other" rows="2"></textarea></label>
             <button class="primary" type="submit">Generate RA Notes</button>
           </form>
@@ -111,14 +111,14 @@
       </section>
 
       <section class="page" id="page-practices">
-        <article class="card form-card"><div class="panel-head"><div><h2>Client Practice Library</h2><p>Static mode saves practice details in this browser only.</p></div></div>
-          <form id="practiceForm"><div class="two-col"><label>Practice name<input name="practice" required></label><label>Exam name<input name="exam" required></label></div><label>Guideline document<textarea name="guidelines" rows="5" placeholder="Optional source text. Static mode does not analyze it automatically."></textarea></label><button class="primary" type="submit">Save Practice</button></form>
+        <article class="card form-card"><div class="panel-head"><div><h2>Client Practice Library</h2><p>Guidelines are analyzed locally when saved. Extracted rules always require manual review.</p></div></div>
+          <form id="practiceForm"><div class="two-col"><label>Practice name<input name="practice" required></label><label>Exam name<input name="exam" required></label></div><label>Guideline document<textarea name="guidelines" rows="5" placeholder="Paste the complete guideline document for automatic conservative analysis." required></textarea></label><button class="primary" type="submit">Save and Analyze</button></form>
         </article>
         <div class="card list-card"><div class="panel-head"><h2>Saved practices</h2></div><div id="practiceList" class="empty">No practices saved.</div></div>
       </section>
 
       <section class="page" id="page-rules">
-        <article class="card form-card"><div class="panel-head"><div><h2>Manual Rule Review</h2><p>No automatic extraction or verification is performed by this static site.</p></div></div>
+        <article class="card form-card"><div class="panel-head"><div><h2>Rule Review</h2><p>Rules are extracted automatically from saved guidelines when explicit rule language is found. Check every source quotation before verification.</p></div></div>
           <form id="ruleForm"><div class="two-col"><label>Exam name<input name="exam" required></label><label>Category<input name="category" placeholder="e.g. PHONE RULE" required></label></div><label>Rule description<textarea name="description" required></textarea></label><label>Source evidence<textarea name="source" required></textarea></label><button class="primary" type="submit">Add for Review</button></form>
         </article>
         <div class="card list-card"><div class="panel-head"><h2>Rules</h2></div><div id="ruleList" class="empty">No rules recorded.</div></div>
